@@ -7,6 +7,11 @@ import { registerComfortChatStatusEffects } from "./statusEffects";
 export { shouldTransformChatMessage, transformSpeech } from "./pipeline";
 
 export const HOOKS_DEFINITIONS: HookDefinitions = {
+  // dnd5e rebuilds CONFIG.statusEffects in its i18nInit handler.
+  once: {
+    name: "i18nInit",
+    callback: registerComfortChatStatusEffects
+  },
   on: [
     ...asArray(SHEET_SPEECH_UI_HOOKS_DEFINITIONS.on)
   ]
@@ -14,7 +19,6 @@ export const HOOKS_DEFINITIONS: HookDefinitions = {
 
 export function onInitHandle(_module: foundry.packages.Module): void {
   debug("Speech feature initializing");
-  registerComfortChatStatusEffects();
 
   (Hooks as any).on("chatCommandsReady", (chatCommands: any) => {
     registerSpeechCommands(chatCommands);

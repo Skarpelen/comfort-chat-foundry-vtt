@@ -4,7 +4,7 @@ This repository is a starting point for creating a Foundry VTT module with TypeS
 
 This template is based on the work of [BringingFire/foundry-module-ts-template](https://github.com/BringingFire/foundry-module-ts-template) with the following changes:
 
-- Updated for Foundry V13.
+- Updated for Foundry V14.371 and dnd5e 6.1.2 (requires Chat Commander 2.0.6 or newer).
 - Directory structure aligned with the Foundry documentation.
 - Hook methods decentralized into their own components.
 

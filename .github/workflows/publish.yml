@@ -28,6 +28,9 @@ jobs:
         id: get_version
         uses: battila7/get-version-action@v2
 
+      - name: Run compatibility tests
+        run: npm test
+
       - name: Run Vite build
         env:
           MODULE_VERSION: ${{steps.get_version.outputs.version-without-v}}

@@ -1,4 +1,5 @@
 import { error } from "../../log";
+import { MODULE_ID } from "../../constants";
 import { isKnownAccent } from "./accentRegistry";
 import {
   getSpeakerActor,
@@ -21,21 +22,19 @@ function registerAccentCommand(chatCommands: any): void {
     i18n?.localize?.("COMFORT-CHAT.commands.accent.description") ??
     "Set the active character accent";
 
-  const cmd = chatCommands.createCommandFromData({
-    commandKey: ACCENT_COMMAND,
+  chatCommands.register({
+    name: ACCENT_COMMAND,
+    module: MODULE_ID,
     description,
-    iconClass: "fa-comment-dots",
-    shouldDisplayToChat: false,
-    invokeOnCommand: (_chatLog: ChatLog, messageText: string, chatData: any) => {
-      void setAccentCommand(messageText, chatData).catch((e) => {
+    icon: '<i class="fas fa-comment-dots"></i>',
+    callback: async (_chatLog: ChatLog, messageText: string, chatData: any) => {
+      await setAccentCommand(messageText, chatData).catch((e) => {
         error("Failed to set speech accent", e);
       });
 
-      return "";
+      return {};
     }
   });
-
-  chatCommands.registerCommand(cmd);
 }
 
 function registerDrunkCommand(chatCommands: any): void {
@@ -44,21 +43,19 @@ function registerDrunkCommand(chatCommands: any): void {
     i18n?.localize?.("COMFORT-CHAT.commands.drunk.description") ??
     "Set the active character drunk speech level";
 
-  const cmd = chatCommands.createCommandFromData({
-    commandKey: DRUNK_COMMAND,
+  chatCommands.register({
+    name: DRUNK_COMMAND,
+    module: MODULE_ID,
     description,
-    iconClass: "fa-wine-bottle",
-    shouldDisplayToChat: false,
-    invokeOnCommand: (_chatLog: ChatLog, messageText: string, chatData: any) => {
-      void setDrunkCommand(messageText, chatData).catch((e) => {
+    icon: '<i class="fas fa-wine-bottle"></i>',
+    callback: async (_chatLog: ChatLog, messageText: string, chatData: any) => {
+      await setDrunkCommand(messageText, chatData).catch((e) => {
         error("Failed to set drunk speech level", e);
       });
 
-      return "";
+      return {};
     }
   });
-
-  chatCommands.registerCommand(cmd);
 }
 
 async function setAccentCommand(messageText: string, chatData: any): Promise<void> {

@@ -5,17 +5,33 @@
   "version": "0.0.1",
   "manifest": "https://github.com/<user>/<repo>/releases/latest/download/module.json",
   "download": "https://github.com/<user>/<repo>/releases/download/v0.0.1/module.zip",
-  "dependencies": [
-    {
-      "name": "_chatcommands",
-      "type": "module",
-      "manifest": "https://github.com/League-of-Foundry-Developers/Chat-Commands-Lib/releases/download/1.2.0/module.json"
-    }
-  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dnd5e",
+        "type": "system",
+        "compatibility": {
+          "minimum": "6.1.2",
+          "verified": "6.1.2"
+        }
+      }
+    ],
+    "requires": [
+      {
+        "id": "_chatcommands",
+        "type": "module",
+        "manifest": "https://gitlab.com/woodentavern/foundryvtt-chat-command-lib/-/raw/a8b22bf7197a68b6935f4e8db55a601b1415da58/src/module.json",
+        "compatibility": {
+          "minimum": "2.0.6",
+          "verified": "2.0.6"
+        }
+      }
+    ]
+  },
   "scripts": [],
   "compatibility": {
-    "minimum": "13",
-    "verified": "13"
+    "minimum": "14.371",
+    "verified": "14.371"
   },
   "authors": [
     {

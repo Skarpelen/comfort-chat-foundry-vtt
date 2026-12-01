@@ -20,36 +20,27 @@ export function onInitHandle(_module: foundry.packages.Module): void {
     const i18n = (game as any)?.i18n;
     const descTmpl = i18n?.localize?.("COMFORT-CHAT.commands.emm.description") ?? "Post an emote";
 
-    const register = (commandKey: string): void => {
-      const cmd = chatCommands.createCommandFromData({
-        commandKey,
-        description: descTmpl,
-        iconClass: "fa-bullhorn",
-        shouldDisplayToChat: false,
-        invokeOnCommand: (chatLog: ChatLog, messageText: string, chatData: any) => {
-          const fullText = `${commandKey} ${messageText ?? ""}`;
-          const parsed = parseComfortChatInput(fullText);
+    chatCommands.register({
+      name: EMM_COMMANDS[0],
+      module: MODULE_ID,
+      aliases: EMM_COMMANDS.slice(1),
+      description: descTmpl,
+      icon: '<i class="fas fa-bullhorn"></i>',
+      callback: async (chatLog: ChatLog, messageText: string, chatData: any) => {
+        const parsed = parseComfortChatInput(`${EMM_COMMANDS[0]} ${messageText ?? ""}`);
 
-          if (parsed.emptyCommand) {
-            ui.notifications?.warn(`Please provide a message after ${parsed.emptyCommand}`);
-            return "";
-          }
-
-          void createComfortChatMessages(chatLog, parsed.blocks, chatData).catch((e) => {
-            error("Failed to create comfort chat messages", e);
-          });
-
-          return "";
+        if (parsed.emptyCommand) {
+          ui.notifications?.warn(`Please provide a message after ${parsed.emptyCommand}`);
+          return {};
         }
-      });
 
-      chatCommands.registerCommand(cmd);
-    };
+        await createComfortChatMessages(chatLog, parsed.blocks, chatData).catch((e) => {
+          error("Failed to create comfort chat messages", e);
+        });
 
-    register("/emm");
-    register("/em");
-    register("/me");
-    register("/emote");
+        return {};
+      }
+    });
   });
 }
 
@@ -93,15 +84,9 @@ export const HOOKS_DEFINITIONS: HookDefinitions = {
       }
     },
     {
-      name: "renderChatMessage" as Hooks.HookName,
-      callback: (message: any, html: any): void => {
+      name: "renderChatMessageHTML",
+      callback: (message: any, root: HTMLElement): void => {
         try {
-          const root = getChatMessageRoot(html);
-
-          if (!root) {
-            return;
-          }
-
           const isEmm =
             message?.getFlag?.(MODULE_ID, "emm") === true ||
             root.querySelector(".cc-emm") != null;
@@ -127,7 +112,7 @@ export const HOOKS_DEFINITIONS: HookDefinitions = {
             forceAuthorBlockVisible(root);
           }
         } catch (e) {
-          error("renderChatMessage styling failed", e);
+          error("renderChatMessageHTML styling failed", e);
         }
       }
     }
@@ -292,18 +277,6 @@ function formatEmm(messageText: string, chatData: any): string {
   const safeText = escapeHtml(String(messageText)).replace(/\r?\n/g, "<br>");
 
   return `<div class="cc-emm"><em><strong>${safeName} ${safeText}</strong></em></div>`;
-}
-
-function getChatMessageRoot(html: any): HTMLElement | undefined {
-  if (html instanceof HTMLElement) {
-    return html;
-  }
-
-  if (html?.[0] instanceof HTMLElement) {
-    return html[0] as HTMLElement;
-  }
-
-  return undefined;
 }
 
 function forceAuthorBlockVisible(root: HTMLElement): void {

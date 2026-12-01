@@ -159,11 +159,11 @@ function getApplicationActor(application: any): any | undefined {
 function getApplicationElement(application: any): HTMLElement | undefined {
   const element = application?.element;
 
-  if (element instanceof HTMLElement) {
+  if (element?.nodeType === Node.ELEMENT_NODE) {
     return element;
   }
 
-  if (element?.[0] instanceof HTMLElement) {
+  if (element?.[0]?.nodeType === Node.ELEMENT_NODE) {
     return element[0] as HTMLElement;
   }
 
