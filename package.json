@@ -10,6 +10,7 @@
   },
   "devDependencies": {
     "fvtt-types": "github:League-of-Foundry-Developers/foundry-vtt-types#1f0328713d837ec5ed0bd0e5755fdd94831aa191",
+    "happy-dom": "^21.0.4",
     "rollup-plugin-copy": "^3.5.0",
     "sass": "^1.89.2",
     "typescript": "^5.8.3",

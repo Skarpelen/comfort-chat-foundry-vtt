@@ -5,8 +5,8 @@ import { shouldTransformChatMessage, transformSpeech } from "../speech";
 
 const EMM_COMMANDS: string[] = ["/emm", "/em", "/me", "/emote"];
 const DESC_COMMAND = "/desc";
-const EMPTY_LINE_SEPARATOR = /\r?\n[ \t]*\r?\n+/;
-const DESC_BLOCK_SEPARATOR = /(?:\r?\n[ \t]*){2,}(?=\/desc(?:[ \t]+|\r?\n|$))/i;
+const LINE_SEPARATOR = /\r?\n/;
+const DESC_BLOCK_SEPARATOR = /(?:\r?\n[ \t]*)+(?=\/desc(?:[ \t]+|\r?\n|$))/i;
 
 type ParsedChatBlock =
   | { kind: "plain"; text: string }
@@ -128,12 +128,32 @@ function escapeHtml(input: string): string {
     .replaceAll("'", "&#039;");
 }
 
+function normalizeChatInput(messageText: string): string {
+  if (!/<\/?p\b|<br\b/i.test(messageText)) {
+    return messageText;
+  }
+
+  const template = document.createElement("template");
+  // Chat Commander removes the outer paragraph before invoking command callbacks.
+  template.innerHTML = `<p>${messageText}</p>`;
+
+  template.content.querySelectorAll("br").forEach((lineBreak) => {
+    lineBreak.replaceWith("\n");
+  });
+
+  template.content.querySelectorAll("p").forEach((paragraph) => {
+    paragraph.append("\n\n");
+  });
+
+  return template.content.textContent ?? "";
+}
+
 function parseComfortChatInput(messageText: string): {
   shouldHandle: boolean;
   blocks: ParsedChatBlock[];
   emptyCommand?: string;
 } {
-  const source = messageText ?? "";
+  const source = normalizeChatInput(messageText ?? "");
 
   if (startsWithDescCommand(source)) {
     return { shouldHandle: false, blocks: [] };
@@ -141,12 +161,8 @@ function parseComfortChatInput(messageText: string): {
 
   const descBlock = extractDescBlock(source);
   const sourceBeforeDesc = descBlock?.sourceBeforeDesc ?? source;
-  const rawBlocks = sourceBeforeDesc
-    .split(EMPTY_LINE_SEPARATOR)
-    .map((block) => block.trim())
-    .filter((block) => block.length > 0);
-
-  const hasEmmBlock = rawBlocks.some((block) => findEmmCommand(block) != null);
+  const rawLines = sourceBeforeDesc.split(LINE_SEPARATOR);
+  const hasEmmBlock = rawLines.some((line) => findEmmCommand(line) != null);
 
   if (!hasEmmBlock && !descBlock) {
     return { shouldHandle: false, blocks: [] };
@@ -154,11 +170,23 @@ function parseComfortChatInput(messageText: string): {
 
   const blocks: ParsedChatBlock[] = [];
 
-  for (const rawBlock of rawBlocks) {
+  for (const [lineIndex, line] of rawLines.entries()) {
+    const rawBlock = line.trim();
+
+    if (!rawBlock) {
+      continue;
+    }
+
     const command = findEmmCommand(rawBlock);
+    const previous = blocks.at(-1);
 
     if (!command) {
-      blocks.push({ kind: "plain", text: rawBlock });
+      if (previous?.kind === "plain" && rawLines[lineIndex - 1]?.trim()) {
+        previous.text = `${previous.text}\n${rawBlock}`;
+      } else {
+        blocks.push({ kind: "plain", text: rawBlock });
+      }
+
       continue;
     }
 
@@ -167,8 +195,6 @@ function parseComfortChatInput(messageText: string): {
     if (!text) {
       return { shouldHandle: true, blocks: [], emptyCommand: command };
     }
-
-    const previous = blocks[blocks.length - 1];
 
     if (previous?.kind === "emm") {
       previous.text = `${previous.text}\n\n${text}`;
@@ -211,7 +237,7 @@ function findEmmCommand(text: string): string | undefined {
   const trimmed = text.trimStart().toLowerCase();
 
   return EMM_COMMANDS.find((command) =>
-    trimmed === command || trimmed.startsWith(`${command} `)
+    trimmed.startsWith(command) && (trimmed === command || /\s/.test(trimmed.charAt(command.length)))
   );
 }
 
@@ -229,7 +255,7 @@ async function createComfortChatMessages(
     if (block.kind === "plain") {
       await ChatMessage.create({
         ...chatData,
-        content: transformSpeech(block.text, chatData),
+        content: escapeHtml(transformSpeech(block.text, chatData)).replace(/\r?\n/g, "<br>"),
         speaker: chatData?.speaker
       });
       continue;
