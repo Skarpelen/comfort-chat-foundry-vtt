@@ -150,7 +150,7 @@ test("Chat Commander 2 commands preserve emote aliases and create a single escap
   const commands = registerCommands(runtime);
   const chatData = { speaker: { alias: "Alice <mage>", actor: "actor-id" } };
   for (const name of ["/emm", "/em", "/me", "/emote"]) {
-    const result = await commands.get(name).callback({}, "waves <hello>", chatData);
+    const result = await commands.get(name).callback({}, "waves &lt;hello&gt;", chatData);
     assert.equal(Object.keys(result).length, 0);
   }
   assert.equal(runtime.messages.length, 4);
@@ -355,5 +355,51 @@ test("ordinary HTML without commands remains available to core chat handling", (
   assert.equal(runtime.call("chatMessage", {}, "<p>one<br>two</p>", { speaker: {} }), undefined);
   assert.equal(runtime.messages.length, 0);
   assert.equal(runtime.notifications.length, 0);
+  assert.deepEqual(runtime.errors, []);
+});
+
+const CLIPBOARD_PAYLOAD = 'Торгрим "Черный Молот" <span style="color: rgb(207, 210, 218); font-family: &#x27;Roboto, sans-serif&#x27;">выфвфывфывфыв</span>';
+
+for (const alias of ["/emm", "/em", "/me", "/emote"]) {
+  test("copied chat span is plain text through " + alias, async () => {
+    const runtime = createRuntime();
+    const commands = registerCommands(runtime);
+    await commands.get(alias).callback({}, CLIPBOARD_PAYLOAD, { speaker: { alias: "Боб" } });
+    assert.equal(runtime.messages.length, 1);
+    const rendered = runtime.context.document.createElement("div");
+    rendered.innerHTML = runtime.messages[0].content;
+    assert.equal(rendered.textContent, 'Боб Торгрим "Черный Молот" выфвфывфывфыв');
+    assert.equal(rendered.querySelector("span"), null);
+    assert.deepEqual(runtime.errors, []);
+  });
+}
+
+for (const [parameters, expected] of [
+  ["<span><em><strong>улыбается</strong></em></span>", "улыбается"],
+  ["держит <b>молот</b>", "держит молот"],
+  ["<i>молчит</i>", "молчит"],
+  ["улыбается &amp; машет", "улыбается & машет"],
+  ["говорит &lt;hello&gt; и &lt;привет&gt;", "говорит <hello> и <привет>"],
+  ["&lt;span class=&quot;example&quot;&gt;текст&lt;/span&gt;", '<span class="example">текст</span>']
+]) {
+  test("clipboard normalization and single decoding: " + parameters, async () => {
+    const runtime = createRuntime();
+    const commands = registerCommands(runtime);
+    await commands.get("/em").callback({}, parameters, { speaker: { alias: "Боб" } });
+    assert.equal(runtime.messages.length, 1);
+    const rendered = runtime.context.document.createElement("div");
+    rendered.innerHTML = runtime.messages[0].content;
+    assert.equal(rendered.textContent, "Боб " + expected);
+    assert.equal(rendered.querySelector("span"), null);
+    assert.deepEqual(runtime.errors, []);
+  });
+}
+
+test("copied empty formatting triggers the empty-emote warning", async () => {
+  const runtime = createRuntime();
+  const commands = registerCommands(runtime);
+  await commands.get("/em").callback({}, '<span style="color: red"><strong></strong></span>', { speaker: { alias: "Боб" } });
+  assert.equal(runtime.messages.length, 0);
+  assert.equal(runtime.notifications.length, 1);
   assert.deepEqual(runtime.errors, []);
 });
