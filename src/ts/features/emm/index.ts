@@ -129,10 +129,6 @@ function escapeHtml(input: string): string {
 }
 
 function normalizeChatInput(messageText: string): string {
-  if (!/<\/?p\b|<br\b/i.test(messageText)) {
-    return messageText;
-  }
-
   const template = document.createElement("template");
   // Chat Commander removes the outer paragraph before invoking command callbacks.
   template.innerHTML = `<p>${messageText}</p>`;
